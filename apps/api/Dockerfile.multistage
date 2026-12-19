@@ -45,6 +45,11 @@ FROM oven/bun:1.4.4 AS builder
 # an installed package and leaves the alias unrewritten in dist/.
 COPY --from=node:22.23.4-slim /usr/local/bin/node /usr/local/bin/node
 
+# Franstrata: the TypeScript build needs more than Node's default ~2 GB heap
+# when it runs under x86 emulation. Raise it for this build stage only.
+ARG BUILD_NODE_HEAP_MB=6144
+ENV NODE_OPTIONS=--max-old-space-size=${BUILD_NODE_HEAP_MB}
+
 WORKDIR /app
 
 # Copy node_modules first (from deps stage), then source on top.
