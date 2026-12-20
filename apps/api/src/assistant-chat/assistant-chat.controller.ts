@@ -19,12 +19,12 @@ import {
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
-import { openai } from '@ai-sdk/openai';
 import {
   streamText,
   convertToModelMessages,
   stepCountIs,
   type UIMessage,
+  gateway,
 } from 'ai';
 import type { Response, Request } from 'express';
 import { AuthContext } from '../auth/auth-context.decorator';
@@ -120,7 +120,8 @@ Important:
 `;
 
       const result = streamText({
-        model: openai('gpt-5.5'),
+        // Franstrata: served through the Vercel AI Gateway (AI_GATEWAY_API_KEY).
+        model: gateway('openai/gpt-6.1-sol'),
         system: systemPrompt,
         messages: await convertToModelMessages(messages),
         tools,
