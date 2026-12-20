@@ -8,6 +8,7 @@ import {
 import { triggerEmail } from '../email/trigger-email';
 import { InviteEmail } from '../email/templates/invite-member';
 import { db } from '@db';
+import { assertSignUpAllowed } from './signup-allowlist';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import {
@@ -326,9 +327,20 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        before: (user, context) => {
+        before: async (user, context) => {
           assertMicrosoftSignUpVerified({ user, context });
-          return Promise.resolve();
+          await assertSignUpAllowed(user.email, async (email) =>
+            Boolean(
+              await db.invitation.findFirst({
+                where: {
+                  email: { equals: email, mode: 'insensitive' },
+                  status: 'pending',
+                  expiresAt: { gt: new Date() },
+                },
+                select: { id: true },
+              }),
+            ),
+          );
         },
       },
     },
