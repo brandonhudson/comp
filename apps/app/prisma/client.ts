@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import tls from 'node:tls';
 
 const globalForPrisma = global as unknown as { prisma?: PrismaClient };
 
@@ -38,12 +39,23 @@ function createPrismaClient(): PrismaClient {
   // contains regional RDS CAs (not Amazon Root CA 1), so the RDS Proxy
   // chain failed to validate. Surfaced as P1011 TlsConnectionError /
   // "unable to get local issuer certificate" at runtime.
-  const ssl: undefined | { checkServerIdentity: () => undefined } | { rejectUnauthorized: false } =
+  // Franstrata (self-hosted): DATABASE_CA_CERT holds the PEM of the database's
+  // CA (Lightsail Postgres is signed by the regional RDS CA, which is not in
+  // Node's default store). It is added to the default store, and the hostname
+  // check stays on.
+  const extraCa = process.env.DATABASE_CA_CERT?.replace(/\\n/g, '\n');
+  const ssl:
+    | undefined
+    | { ca: string[] }
+    | { checkServerIdentity: () => undefined }
+    | { rejectUnauthorized: false } =
     isLocalhost
       ? undefined
-      : allowInsecure
-        ? { rejectUnauthorized: false }
-        : { checkServerIdentity: () => undefined };
+      : extraCa
+        ? { ca: [...tls.rootCertificates, extraCa] }
+        : allowInsecure
+          ? { rejectUnauthorized: false }
+          : { checkServerIdentity: () => undefined };
 
   const url = ssl !== undefined ? stripSslMode(rawUrl) : rawUrl;
   const adapter = new PrismaPg({ connectionString: url, ssl });

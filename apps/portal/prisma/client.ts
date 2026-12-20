@@ -1,5 +1,6 @@
 import { PrismaClient } from '../src/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import tls from 'node:tls';
 
 const globalForPrisma = global as unknown as { prisma?: PrismaClient };
 
@@ -29,12 +30,23 @@ function createPrismaClient(): PrismaClient {
   // See apps/app/prisma/client.ts for the rationale on dropping `ssl.ca`
   // (replaces rather than augments the trust store; broke RDS Proxy
   // chain validation).
-  const ssl: undefined | { checkServerIdentity: () => undefined } | { rejectUnauthorized: false } =
+  // Franstrata (self-hosted): DATABASE_CA_CERT holds the PEM of the database's
+  // CA (Lightsail Postgres is signed by the regional RDS CA, which is not in
+  // Node's default store). It is added to the default store, and the hostname
+  // check stays on.
+  const extraCa = process.env.DATABASE_CA_CERT?.replace(/\\n/g, '\n');
+  const ssl:
+    | undefined
+    | { ca: string[] }
+    | { checkServerIdentity: () => undefined }
+    | { rejectUnauthorized: false } =
     isLocalhost
       ? undefined
-      : allowInsecure
-        ? { rejectUnauthorized: false }
-        : { checkServerIdentity: () => undefined };
+      : extraCa
+        ? { ca: [...tls.rootCertificates, extraCa] }
+        : allowInsecure
+          ? { rejectUnauthorized: false }
+          : { checkServerIdentity: () => undefined };
 
   const url = ssl !== undefined ? stripSslMode(rawUrl) : rawUrl;
   const adapter = new PrismaPg({ connectionString: url, ssl });

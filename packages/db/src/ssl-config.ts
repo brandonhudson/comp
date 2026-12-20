@@ -1,5 +1,8 @@
+import tls from 'node:tls';
+
 export type SslConfig =
   | undefined
+  | { ca: string[] }
   | { checkServerIdentity: () => undefined }
   | { rejectUnauthorized: false };
 
@@ -22,6 +25,10 @@ export function resolveSslConfig(
   env: Partial<NodeJS.ProcessEnv> = process.env,
 ): SslConfig {
   if (isLocalhostUrl(databaseUrl)) return undefined;
+  // Franstrata (self-hosted): trust the database's CA in addition to Node's
+  // default store, keeping the hostname check on.
+  const extraCa = env.DATABASE_CA_CERT?.replace(/\\n/g, '\n');
+  if (extraCa) return { ca: [...tls.rootCertificates, extraCa] };
   if (env.PRISMA_ALLOW_INSECURE_TLS === '1') return { rejectUnauthorized: false };
   // Verified TLS via Node's default trust store, which includes Amazon Root
   // CA 1 — where AWS RDS Proxy chains terminate. Hostname check is skipped
