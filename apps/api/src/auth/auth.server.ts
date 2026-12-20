@@ -67,6 +67,13 @@ const MAGIC_LINK_EXPIRES_IN_SECONDS = 60 * 60; // 1 hour
  * Determine the cookie domain based on environment.
  */
 function getCookieDomain(): string | undefined {
+  // Franstrata (self-hosted): set the shared cookie domain explicitly, e.g.
+  // AUTH_COOKIE_DOMAIN=.comp.franstrata.com, so the app can read API sessions.
+  const override = process.env.AUTH_COOKIE_DOMAIN?.trim();
+  if (override) {
+    return override;
+  }
+
   const baseUrl = process.env.BASE_URL || '';
 
   if (baseUrl.includes('staging.trycomp.ai')) {
