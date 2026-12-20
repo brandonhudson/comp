@@ -68,8 +68,11 @@ export const filteredProjectsVariable: CheckVariable = {
   required: false,
   placeholder: 'Select projects…',
   fetchOptions: async (ctx) => {
-    // OAuth token is installation-scoped (one installation = one team or personal account),
-    // so /v9/projects returns projects visible to this connection without an explicit teamId.
+    // A token from an installation on a team only works with ?teamId=<team>
+    // (Vercel answers 403 invalidToken without it). The team comes from the
+    // OAuth token response, saved on the connection as metadata.oauth.team.
+    const teamId = (ctx.metadata?.oauth as { team?: { id?: string } } | undefined)
+      ?.team?.id;
     // Vercel paginates with a cursor-based `pagination.next` timestamp (pass as `until`);
     // we loop until `next` is null to collect every page.
     const seen = new Map<string, string>();
@@ -77,6 +80,7 @@ export const filteredProjectsVariable: CheckVariable = {
     let until: number | null | undefined;
     for (let page = 0; page < MAX_PAGES; page++) {
       const params = new URLSearchParams({ limit: '100' });
+      if (teamId) params.set('teamId', teamId);
       if (typeof until === 'number') {
         params.set('until', String(until));
       }

@@ -220,6 +220,8 @@ export const runConnectionChecks = task({
           credentials,
           variables,
           connectionId,
+          // OAuth context saved at connect time (e.g. the Vercel team).
+          metadata: (connection.metadata as Record<string, unknown> | null) ?? {},
           organizationId,
           onTokenRefresh:
             manifest.auth.type === 'oauth2' ? handleTokenRefresh : undefined,

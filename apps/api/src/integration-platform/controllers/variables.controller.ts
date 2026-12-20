@@ -317,6 +317,7 @@ export class VariablesController {
     // Create minimal context for fetching options
     const fetchContext = {
       accessToken,
+      metadata: (connection.metadata as Record<string, unknown> | null) ?? {},
 
       fetch: async <T = unknown>(path: string): Promise<T> => {
         const url = new URL(path, baseUrl);

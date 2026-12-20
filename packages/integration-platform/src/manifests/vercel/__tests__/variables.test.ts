@@ -100,4 +100,32 @@ describe('filteredProjectsVariable.fetchOptions', () => {
     const options = await filteredProjectsVariable.fetchOptions!(ctx);
     expect(options).toEqual([{ value: 'prj_1', label: 'a' }]);
   });
+
+  it('scopes the project list to the Vercel team saved at connect time', async () => {
+    const requestedUrls: string[] = [];
+    const fetchProjects = (async <T,>(path: string): Promise<T> => {
+      requestedUrls.push(path);
+      return {
+        projects: [{ id: 'prj_1', name: 'a', accountId: 'x', createdAt: 0, updatedAt: 0 }],
+      } as unknown as T;
+    }) as VariableFetchContext['fetch'];
+    const base = {
+      accessToken: 'tok',
+      graphql: (async () => ({})) as VariableFetchContext['graphql'],
+      fetchAllPages: (async () => []) as VariableFetchContext['fetchAllPages'],
+      fetch: fetchProjects,
+    };
+
+    await filteredProjectsVariable.fetchOptions!({
+      ...base,
+      metadata: { oauth: { team: { id: 'team_abc' } } },
+    });
+    await filteredProjectsVariable.fetchOptions!(base);
+
+    expect(requestedUrls).toEqual([
+      '/v9/projects?limit=100&teamId=team_abc',
+      '/v9/projects?limit=100',
+    ]);
+  });
 });
+

@@ -76,6 +76,8 @@ export class ConnectionCheckRunnerService {
       credentials,
       variables,
       connectionId,
+      // OAuth context saved at connect time (e.g. the Vercel team).
+      metadata: (connection.metadata as Record<string, unknown> | null) ?? {},
       organizationId,
       checkId,
       onTokenRefresh,
@@ -133,6 +135,8 @@ export class ConnectionCheckRunnerService {
       credentials,
       variables,
       connectionId,
+      // OAuth context saved at connect time (e.g. the Vercel team).
+      metadata: (connection.metadata as Record<string, unknown> | null) ?? {},
       organizationId,
       onTokenRefresh,
       logger: {

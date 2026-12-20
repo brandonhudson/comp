@@ -30,6 +30,7 @@ import { OAuthCredentialsService } from '../services/oauth-credentials.service';
 import { AutoCheckRunnerService } from '../services/auto-check-runner.service';
 import { getManifest, type OAuthConfig } from '@trycompai/integration-platform';
 import { getSafeOAuthReturnUrl } from './oauth-return-url';
+import { oauthContextFromTokens } from '../utils/oauth-context';
 
 interface StartOAuthDto {
   providerSlug: string;
@@ -427,8 +428,14 @@ export class OAuthController {
         },
       );
 
-      // Mark cloud OAuth reconnect completion so reconnect banners clear after successful OAuth.
-      if (manifest.category === 'Cloud') {
+      // Save account context from the token response (e.g. the Vercel team the
+      // app was installed on) and, for cloud providers, mark the reconnect so
+      // reconnect banners clear after a successful OAuth.
+      const oauthContext = oauthContextFromTokens(
+        oauthState.providerSlug,
+        tokens as unknown as Record<string, unknown>,
+      );
+      if (manifest.category === 'Cloud' || oauthContext) {
         const metadata =
           connection.metadata &&
           typeof connection.metadata === 'object' &&
@@ -438,7 +445,10 @@ export class OAuthController {
         connection = await this.connectionRepository.update(connection.id, {
           metadata: {
             ...metadata,
-            reconnectedAt: new Date().toISOString(),
+            ...(oauthContext ? { oauth: oauthContext } : {}),
+            ...(manifest.category === 'Cloud'
+              ? { reconnectedAt: new Date().toISOString() }
+              : {}),
           },
         });
       }

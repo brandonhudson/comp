@@ -315,6 +315,8 @@ export class ChecksController {
         credentials,
         variables,
         connectionId,
+        // OAuth context saved at connect time (e.g. the Vercel team).
+        metadata: (connection.metadata as Record<string, unknown> | null) ?? {},
         organizationId: connection.organizationId,
         checkId: body.checkId,
         onTokenRefresh,

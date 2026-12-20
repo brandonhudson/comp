@@ -587,6 +587,9 @@ export interface VariableFetchContext {
   /** OAuth access token */
   accessToken: string;
 
+  /** Connection metadata (e.g., OAuth team/user info from the token response) */
+  metadata?: Record<string, unknown>;
+
   /** Make an authenticated GET request */
   fetch: <T = unknown>(path: string) => Promise<T>;
 
