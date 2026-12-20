@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { CheckResult } from '../shared/types';
 import { isAutoLaunchEnabled, setAutoLaunch } from './auto-launch';
 import { log } from './logger';
+import { RENDERER_INDEX_URL } from './renderer-protocol';
 import { getPortalUrl } from './store';
 
 export type AutoUpdateStatus = 'downloading' | 'ready' | 'update-available' | null;
@@ -271,7 +272,8 @@ export function openStatusWindow(): void {
   if (process.env.ELECTRON_RENDERER_URL) {
     statusWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
   } else {
-    statusWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
+    // file:// can't read inside app.asar with the fuse off; see renderer-protocol.ts.
+    statusWindow.loadURL(RENDERER_INDEX_URL);
   }
 
   statusWindow.on('closed', () => {

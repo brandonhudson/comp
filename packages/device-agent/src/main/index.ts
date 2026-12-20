@@ -1,4 +1,5 @@
 import { app, ipcMain } from 'electron';
+import path from 'node:path';
 import { autoUpdater } from 'electron-updater';
 import { getAllRemediationInfo, runRemediation } from '../remediations';
 import type { CheckResult, DeviceCheckType } from '../shared/types';
@@ -7,6 +8,7 @@ import { performLogin, performLogout } from './auth';
 import { initAutoLaunch } from './auto-launch';
 import { getDeviceInfo } from './device-info';
 import { log } from './logger';
+import { handleRendererProtocol, registerRendererScheme } from './renderer-protocol';
 import {
   runChecksNow,
   setDevicesNotFoundHandler,
@@ -361,7 +363,11 @@ function initAutoUpdater(): void {
 
 // --- App Lifecycle ---
 
+// Privileged schemes must be registered before the app is ready.
+registerRendererScheme();
+
 app.whenReady().then(() => {
+  handleRendererProtocol(path.join(__dirname, '../renderer'));
   log('App ready, creating tray...');
 
   try {
