@@ -2,20 +2,20 @@ import { z } from 'zod';
 
 export type AwsEnvironment = 'aws' | 'aws-us-gov';
 
-const COMP_AI_COMMERCIAL_ROLE_ASSUMER_ACCOUNT_ID = '684120556289';
 const COMP_AI_GOVCLOUD_ROLE_ASSUMER_ACCOUNT_ID = '633779453318';
 
 export function normalizeAwsEnvironment(value: unknown): AwsEnvironment {
   return value === 'aws-us-gov' ? 'aws-us-gov' : 'aws';
 }
 
-function getAwsRoleAssumerArn(environment: AwsEnvironment): string {
-  const accountId =
-    environment === 'aws-us-gov'
-      ? COMP_AI_GOVCLOUD_ROLE_ASSUMER_ACCOUNT_ID
-      : COMP_AI_COMMERCIAL_ROLE_ASSUMER_ACCOUNT_ID;
+// Franstrata self-hosts Comp, so customer roles must trust our own role
+// assumer (SECURITY_HUB_ROLE_ASSUMER_ARN on the API), not Comp Inc.'s account.
+const FRANSTRATA_COMMERCIAL_ROLE_ASSUMER_ARN =
+  'arn:aws:iam::733437130232:role/comp/CompAI-RoleAssumer';
 
-  return `arn:${environment}:iam::${accountId}:role/roleAssumer`;
+export function getAwsRoleAssumerArn(environment: AwsEnvironment): string {
+  if (environment === 'aws') return FRANSTRATA_COMMERCIAL_ROLE_ASSUMER_ARN;
+  return `arn:${environment}:iam::${COMP_AI_GOVCLOUD_ROLE_ASSUMER_ACCOUNT_ID}:role/roleAssumer`;
 }
 
 function getAwsManagedPolicyArn(
@@ -282,7 +282,7 @@ export const awsSetupInstructions = `Setup (AWS CloudShell)
 1. Open AWS CloudShell at console.aws.amazon.com/cloudshell
 2. Run the following command (replace YOUR_EXTERNAL_ID with your Comp AI organization ID):
 
-EXTERNAL_ID="YOUR_EXTERNAL_ID" && ROLE_NAME="CompAI-Auditor" && aws iam create-role --role-name "$ROLE_NAME" --max-session-duration 43200 --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":"arn:aws:iam::684120556289:role/roleAssumer"},"Action":"sts:AssumeRole","Condition":{"StringEquals":{"sts:ExternalId":"'$EXTERNAL_ID'"}}}]}' --query 'Role.Arn' --output text && aws iam attach-role-policy --role-name "$ROLE_NAME" --policy-arn arn:aws:iam::aws:policy/SecurityAudit && aws iam attach-role-policy --role-name "$ROLE_NAME" --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess && aws iam put-role-policy --role-name "$ROLE_NAME" --policy-name CompAI-CostExplorer --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ce:GetCostAndUsage","Resource":"*"}]}' && aws iam put-role-policy --role-name "$ROLE_NAME" --policy-name CompAI-ExtraReadAccess --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["ssm:GetDocument","ssm:DescribeDocument","ssm:ListDocuments"],"Resource":"*"}]}'
+EXTERNAL_ID="YOUR_EXTERNAL_ID" && ROLE_NAME="CompAI-Auditor" && aws iam create-role --role-name "$ROLE_NAME" --max-session-duration 43200 --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":"${getAwsRoleAssumerArn('aws')}"},"Action":"sts:AssumeRole","Condition":{"StringEquals":{"sts:ExternalId":"'$EXTERNAL_ID'"}}}]}' --query 'Role.Arn' --output text && aws iam attach-role-policy --role-name "$ROLE_NAME" --policy-arn arn:aws:iam::aws:policy/SecurityAudit && aws iam attach-role-policy --role-name "$ROLE_NAME" --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess && aws iam put-role-policy --role-name "$ROLE_NAME" --policy-name CompAI-CostExplorer --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ce:GetCostAndUsage","Resource":"*"}]}' && aws iam put-role-policy --role-name "$ROLE_NAME" --policy-name CompAI-ExtraReadAccess --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["ssm:GetDocument","ssm:DescribeDocument","ssm:ListDocuments"],"Resource":"*"}]}'
 
 3. Copy the Role ARN from the output
 4. Paste the Role ARN and External ID into the form below`;
