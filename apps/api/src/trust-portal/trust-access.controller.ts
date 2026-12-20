@@ -817,4 +817,23 @@ export class TrustAccessController {
   async getPublicCustomFrameworks(@Param('friendlyUrl') friendlyUrl: string) {
     return this.trustAccessService.getPublicCustomFrameworks(friendlyUrl);
   }
+
+  @Get(':friendlyUrl/frameworks')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Get compliance frameworks shown on a trust portal',
+    description:
+      'The native frameworks (SOC 2, ISO 27001, ...) switched on in Trust settings, with their status. Empty for a missing or unpublished portal.',
+  })
+  @ApiParam({
+    name: 'friendlyUrl',
+    description: 'Trust Portal friendly URL or Organization ID',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Frameworks retrieved successfully',
+  })
+  async getPublicFrameworks(@Param('friendlyUrl') friendlyUrl: string) {
+    return this.trustAccessService.getPublicFrameworks(friendlyUrl);
+  }
 }

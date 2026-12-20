@@ -47,6 +47,11 @@ export async function buildTrustPortalBaseUrl(
     return `https://${domain.trim().toLowerCase()}`;
   }
 
+  // Franstrata: a single-organization trust site (e.g. https://franstrata.com/trust)
+  // serves the portal at its root, so links carry no friendly URL segment.
+  const singleOrgBase = process.env.TRUST_PORTAL_BASE_URL?.trim();
+  if (singleOrgBase) return singleOrgBase.replace(/\/$/, '');
+
   const appUrl = process.env.TRUST_APP_URL || process.env.PORTAL_URL;
   if (!appUrl && process.env.NODE_ENV === 'production') {
     throw new Error('TRUST_APP_URL or PORTAL_URL must be set in production');

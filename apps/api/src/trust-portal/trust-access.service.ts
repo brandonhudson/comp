@@ -5,6 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { db } from '@db';
+import {
+  listPublicFrameworks,
+  PUBLIC_FRAMEWORKS_SELECT,
+  type PublicFramework,
+} from './public-frameworks';
 import { randomBytes } from 'crypto';
 import { extractComplianceBadges } from './cert-badge-mapper';
 import { pickApprovedAssessmentRow } from '../vendors/vendor-assessment-source';
@@ -2490,6 +2495,14 @@ export class TrustAccessService {
         select,
       }))
     );
+  }
+
+  async getPublicFrameworks(friendlyUrl: string): Promise<PublicFramework[]> {
+    const trust = await this.resolveTrustByFriendlyUrl(
+      friendlyUrl,
+      PUBLIC_FRAMEWORKS_SELECT,
+    );
+    return trust ? listPublicFrameworks(trust) : [];
   }
 
   async getPublicFavicon(friendlyUrl: string): Promise<string | null> {

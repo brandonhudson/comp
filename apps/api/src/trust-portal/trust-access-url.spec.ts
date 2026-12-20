@@ -65,4 +65,25 @@ describe('Trust access URL publication safety', () => {
     );
     expect(mockDb.trust.upsert).not.toHaveBeenCalled();
   });
+
+  describe('TRUST_PORTAL_BASE_URL (single-organization site)', () => {
+    afterEach(() => {
+      delete process.env.TRUST_PORTAL_BASE_URL;
+    });
+
+    it('links straight to the configured base with no friendly URL segment', async () => {
+      process.env.TRUST_PORTAL_BASE_URL = 'https://franstrata.com/trust/';
+      mockDb.trust.findUnique.mockResolvedValue({ friendlyUrl: 'acme' });
+      await expect(
+        buildTrustPortalAccessUrl({ organizationId: 'org_local', accessToken: 'tok_1' }),
+      ).resolves.toBe('https://franstrata.com/trust/access/tok_1');
+    });
+
+    it('still includes the friendly URL when the setting is absent', async () => {
+      mockDb.trust.findUnique.mockResolvedValue({ friendlyUrl: 'acme' });
+      await expect(
+        buildTrustPortalAccessUrl({ organizationId: 'org_local', accessToken: 'tok_1' }),
+      ).resolves.toBe('https://trust.example.com/acme/access/tok_1');
+    });
+  });
 });
