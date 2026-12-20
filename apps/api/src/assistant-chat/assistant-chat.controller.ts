@@ -121,7 +121,8 @@ Important:
 
       const result = streamText({
         // Franstrata: served through the Vercel AI Gateway (AI_GATEWAY_API_KEY).
-        model: gateway('openai/gpt-6.1-sol'),
+        // ASSISTANT_CHAT_MODEL picks any gateway model, e.g. anthropic/claude-sonnet-4.6.
+        model: gateway(process.env.ASSISTANT_CHAT_MODEL || 'openai/gpt-6.1-sol'),
         system: systemPrompt,
         messages: await convertToModelMessages(messages),
         tools,
